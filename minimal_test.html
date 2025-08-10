@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Minimal Mina Test</title>
+    <style>
+        body { margin: 0; background: #87CEEB; font-family: Arial; }
+        #info { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; z-index: 100; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <div>Status: Starting...</div>
+        <div>Camera: Not set</div>
+        <div>Mina: Not created</div>
+        <div>Controls: No input</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js"></script>
+    <script>
+        const info = document.querySelector('#info');
+        let statusLines = ['Status: Starting...', 'Camera: Not set', 'Mina: Not created', 'Controls: No input'];
+        
+        function updateInfo() {
+            info.innerHTML = statusLines.map(line => `<div>${line}</div>`).join('');
+        }
+        
+        function setStatus(index, text) {
+            statusLines[index] = text;
+            updateInfo();
+        }
+        
+        try {
+            setStatus(0, 'Status: Three.js loaded, version ' + THREE.REVISION);
+            
+            // Create scene
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+            
+            // Add bright lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+            scene.add(ambientLight);
+            
+            // Create LARGE, BRIGHT Mina at origin for testing
+            const geometry = new THREE.BoxGeometry(5, 8, 3); // Much larger
+            const material = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000,  // Bright red instead of pink
+                wireframe: false
+            });
+            const mina = new THREE.Mesh(geometry, material);
+            mina.position.set(0, 4, 0); // At origin, elevated
+            scene.add(mina);
+            
+            setStatus(2, `Mina: Created at (${mina.position.x}, ${mina.position.y}, ${mina.position.z})`);
+            
+            // Position camera to definitely see Mina
+            camera.position.set(0, 10, 20); // Far back and up
+            camera.lookAt(0, 4, 0); // Look at Mina
+            
+            setStatus(1, `Camera: At (${camera.position.x}, ${camera.position.y}, ${camera.position.z})`);
+            
+            // Movement controls
+            const movement = { forward: false, backward: false, left: false, right: false };
+            let lastInputTime = 0;
+            
+            document.addEventListener('keydown', (e) => {
+                lastInputTime = Date.now();
+                switch(e.code) {
+                    case 'KeyW': movement.forward = true; break;
+                    case 'KeyS': movement.backward = true; break;
+                    case 'KeyA': movement.left = true; break;
+                    case 'KeyD': movement.right = true; break;
+                }
+                setStatus(3, `Controls: ${e.code} pressed at ${new Date().toLocaleTimeString()}`);
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                switch(e.code) {
+                    case 'KeyW': movement.forward = false; break;
+                    case 'KeyS': movement.backward = false; break;
+                    case 'KeyA': movement.left = false; break;
+                    case 'KeyD': movement.right = false; break;
+                }
+            });
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                // Move Mina based on controls
+                const speed = 0.2;
+                let moved = false;
+                
+                if (movement.forward) { mina.position.z -= speed; moved = true; }
+                if (movement.backward) { mina.position.z += speed; moved = true; }
+                if (movement.left) { mina.position.x -= speed; moved = true; }
+                if (movement.right) { mina.position.x += speed; moved = true; }
+                
+                if (moved) {
+                    setStatus(2, `Mina: MOVED to (${mina.position.x.toFixed(1)}, ${mina.position.y.toFixed(1)}, ${mina.position.z.toFixed(1)})`);
+                    
+                    // Update camera to follow
+                    camera.position.x = mina.position.x;
+                    camera.position.z = mina.position.z + 20;
+                    camera.lookAt(mina.position);
+                }
+                
+                // Make Mina spin so we can definitely see it
+                mina.rotation.y += 0.01;
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            setStatus(0, 'Status: Running - Use WASD to move red box');
+            
+        } catch (error) {
+            setStatus(0, 'ERROR: ' + error.message);
+            console.error('Full error:', error);
+        }
+    </script>
+</body>
+</html>
